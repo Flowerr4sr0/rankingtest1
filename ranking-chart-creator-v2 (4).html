@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ranking Chart Creator</title>
+<style>
+*{box-sizing:border-box}
+:root{
+  color-scheme:light;
+  --bg:#f3f5f9;--card:#ffffff;--card2:#f6f8fc;--line:#e1e6ef;--text:#141a26;--muted:#667085;
+  --track:#e6eaf2;--input:#ffffff;--danger:#d92d20;--shadow:0 1px 2px rgba(16,24,40,.05),0 8px 24px rgba(16,24,40,.06);
+  --accent:#4788db;
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#0b0d12;--card:#141821;--card2:#1a2030;--line:#283043;--text:#f3f5f9;--muted:#9ba7ba;
+  --track:#293244;--input:#0e121a;--danger:#ff8a8a;--shadow:none;
+}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:28px 20px 60px;transition:background .2s,color .2s}
+h1,h2,h3,p{margin:0}
+.wrap{max-width:1080px;margin:auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px}
+header h1{font-size:22px;letter-spacing:-.01em}
+header p{color:var(--muted);font-size:13px;margin-top:2px}
+.layout{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:var(--shadow)}
+.preview{position:sticky;top:20px}
+.eyebrow{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.chart-title{font-size:28px;font-weight:750;letter-spacing:-.02em;margin:4px 0 2px;overflow-wrap:anywhere}
+.meta{color:var(--muted);font-size:13px}
+button{font:inherit;color:var(--text);background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:8px 13px;cursor:pointer;transition:filter .15s,background .15s}
+button:hover{filter:brightness(.97)}
+:root[data-theme="dark"] button:hover{filter:brightness(1.2)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+button.ghost{background:transparent}
+button.danger{color:var(--danger);background:transparent}
+button.icon{width:36px;height:36px;padding:0;display:grid;place-items:center;font-size:17px;line-height:1}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:16px 0}
+.tab{border-radius:99px;padding:6px 14px;font-size:14px}
+.tab.active{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.chart{margin-top:6px;display:grid;gap:18px}
+.entry{display:grid;grid-template-columns:30px 1fr;gap:12px;align-items:center}
+.rank{width:30px;height:30px;border-radius:50%;background:var(--card2);border:1px solid var(--line);display:grid;place-items:center;font-size:13px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
+.entry:first-child .rank{background:var(--accent);border-color:var(--accent);color:#fff}
+.entry-head{display:flex;justify-content:space-between;gap:12px;margin-bottom:7px}
+.entry-name{font-weight:650;overflow-wrap:anywhere}
+.entry-value{font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap}
+.track{height:10px;background:var(--track);border-radius:99px;overflow:hidden}
+.fill{height:100%;border-radius:99px;background:var(--accent);transition:width .7s cubic-bezier(.22,1,.36,1),background .3s}
+.entry{will-change:transform}
+.rank{transition:background .4s,color .4s,border-color .4s}
+.empty{color:var(--muted);padding:26px 0;text-align:center}
+.preview-actions{display:flex;gap:10px;align-items:center;margin-top:24px;flex-wrap:wrap}
+.section{padding:18px 0;border-top:1px solid var(--line)}
+.section:first-child{border-top:0;padding-top:0}.section:last-child{padding-bottom:0}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.section h2{font-size:15px}
+label{display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin:0 0 6px}
+input,select{width:100%;background:var(--input);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:9px 11px;font:inherit;min-width:0}
+input[type=color]{height:36px;width:44px;padding:3px;flex:none;cursor:pointer}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.field{margin-bottom:12px}.field:last-child{margin-bottom:0}
+.swatches{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.swatch{width:30px;height:30px;border-radius:50%;padding:0;border:2px solid var(--card);box-shadow:0 0 0 1px var(--line)}
+.swatch.active{box-shadow:0 0 0 2px var(--text)}
+.segment{display:grid;grid-template-columns:1fr 1fr;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:3px;gap:3px}
+.segment button{border:0;background:transparent;border-radius:8px;padding:7px}
+.segment button.active{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.15);font-weight:600}
+.rows{display:grid;gap:8px}
+.erow{display:grid;grid-template-columns:1fr 120px 36px;gap:8px;align-items:center}
+.row-actions{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:12px}
+.hint{font-size:12.5px;color:var(--muted);margin-top:8px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:99px;font-size:14px;opacity:0;pointer-events:none;transition:.25s}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media(prefers-reduced-motion:reduce){.fill,.rank,.entry{transition:none!important}}
+@media(max-width:860px){.layout{grid-template-columns:1fr}.preview{position:static}}
+@media(max-width:480px){body{padding:16px 12px 50px}.card{padding:16px}.grid2{grid-template-columns:1fr}.erow{grid-template-columns:1fr 90px 36px}.chart-title{font-size:23px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div><h1>Ranking Chart Creator</h1><p>Build a ranking, preview it live, export as PNG.</p></div>
+    <button id="themeBtn" class="icon" aria-label="Toggle light or dark mode" title="Toggle light / dark">☾</button>
+  </header>
+
+  <div class="layout">
+    <section class="card preview" aria-label="Preview">
+      <div class="eyebrow">Live preview</div>
+      <h2 class="chart-title" id="previewTitle">Rankings</h2>
+      <div class="meta" id="previewMeta"></div>
+      <div class="tabs" id="previewTabs"></div>
+      <div class="chart" id="chart"></div>
+      <div class="preview-actions">
+        <button class="primary" id="downloadPng">⬇ Download PNG</button>
+        <span class="meta">Exports the selected category in the current theme.</span>
+      </div>
+    </section>
+
+    <section class="card" aria-label="Editor">
+      <div class="section">
+        <div class="field"><label for="chartTitle">Chart title</label><input id="chartTitle" value="Rankings" placeholder="Rankings"></div>
+        <div class="field">
+          <label>Bar colour</label>
+          <div class="swatches" id="swatches"></div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-head"><h2>Category</h2><button id="addCategory">+ New category</button></div>
+        <div class="tabs" id="editorTabs" style="margin-top:0"></div>
+        <div class="grid2">
+          <div class="field"><label for="categoryName">Name</label><input id="categoryName"></div>
+          <div class="field"><label for="categoryUnit">Unit</label><input id="categoryUnit" placeholder="ms, Mbps, FPS…"></div>
+        </div>
+        <div class="field"><label>Sort order</label>
+          <div class="segment" id="sortSeg"><button data-sort="desc">Highest first</button><button data-sort="asc">Lowest first</button></div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-head"><h2>Entries</h2><button id="addEntry">+ Add entry</button></div>
+        <div class="rows" id="entriesEditor"></div>
+        <div class="hint">Tip: press Enter in a value box to add the next entry.</div>
+        <div class="row-actions">
+          <button class="danger" id="deleteCategory">Delete category</button>
+          <button class="ghost" id="resetExample">Reset example</button>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const initialData=[
+ {name:"Ping",unit:"ms",sort:"asc",items:[{name:"NA",value:18},{name:"ME",value:32},{name:"USER",value:54}]},
+ {name:"Speed",unit:"Mbps",sort:"desc",items:[{name:"NA",value:950},{name:"ME",value:720},{name:"USER",value:480}]},
+ {name:"FPS",unit:"FPS",sort:"desc",items:[{name:"NA",value:240},{name:"ME",value:165},{name:"USER",value:120}]}
+];
+const COLORS=['#4788db','#8b5cf6','#10b981','#f59e0b','#ef4444','#ec4899'];
+let nid=1;const uid=()=>nid++;
+const fresh=()=>{const c=structuredClone(initialData);c.forEach(k=>k.items.forEach(i=>i.id=uid()));return c};
+let categories=fresh(),active=0,accent=COLORS[0],userTheme=null;
+const reduceMotion=matchMedia('(prefers-color-scheme: no-preference) and (prefers-reduced-motion: reduce)').matches||matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cur=()=>categories[active];
+const num=v=>Number(v)||0;
+const decOf=v=>{const s=String(Math.abs(Number(v)||0));if(s.includes('e-')){const[m,e]=s.split('e-');return Math.min(12,+e+(m.split('.')[1]||'').length)}return Math.min(12,(s.split('.')[1]||'').length)};
+const nf=(v,min=0,max=decOf(v))=>(Number(v)||0).toLocaleString(undefined,{minimumFractionDigits:Math.min(min,max),maximumFractionDigits:max});
+const fmt=i=>nf(num(i.value))+(cur().unit?' '+cur().unit:'');
+const sorted=()=>{const asc=cur().sort==='asc';return [...cur().items].sort((a,b)=>asc?num(a.value)-num(b.value):num(b.value)-num(a.value))};
+/* Bar length 0–1. Highest-first: biggest value = full bar.
+   Lowest-first: smallest value = full bar, larger values shrink (so "less is better" reads correctly). */
+function rawRatio(value,items){
+ const vals=items.map(x=>Math.max(0,num(x.value))),v=Math.max(0,num(value)),max=Math.max(...vals,0),min=Math.min(...vals);
+ if(cur().sort!=='asc')return max>0?v/max:0;
+ /* Lowest-first: best (lowest) = full bar, worst (highest) = still clearly visible (30%), linear in between */
+ const range=max-min;
+ if(range<=0)return 1;
+ return .3+.7*(max-v)/range;
+}
+function barRatio(value,items){const r=rawRatio(value,items);return num(value)>0?Math.max(.025,Math.min(1,r)):Math.max(0,Math.min(1,r))}
+const slug=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+let toastTimer;
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2200)}
+
+/* theme */
+function setTheme(t){document.documentElement.dataset.theme=t;$('themeBtn').textContent=t==='dark'?'☀':'☾'}
+const mq=matchMedia('(prefers-color-scheme: dark)');
+setTheme(mq.matches?'dark':'light');
+mq.addEventListener('change',e=>{if(!userTheme)setTheme(e.matches?'dark':'light')});
+$('themeBtn').onclick=()=>{userTheme=document.documentElement.dataset.theme==='dark'?'light':'dark';setTheme(userTheme)};
+
+/* rendering */
+function renderTabs(){
+ const html=categories.map((c,i)=>`<button class="tab ${i===active?'active':''}" data-tab="${i}">${esc(c.name||'Untitled')}</button>`).join('');
+ $('previewTabs').innerHTML=html;$('editorTabs').innerHTML=html;
+ document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{active=+b.dataset.tab;renderAll(true)});
+}
+let rows=[];
+function createRow(){
+ const el=document.createElement('div');el.className='entry';
+ el.innerHTML='<div class="rank"></div><div><div class="entry-head"><span class="entry-name"></span><span class="entry-value"></span></div><div class="track"><div class="fill"></div></div></div>';
+ return el;
+}
+function tweenValue(r,it,animate){
+ const span=r.el.querySelector('.entry-value'),to=num(it.value);
+ cancelAnimationFrame(r.raf);
+ if(!animate||reduceMotion||r.val===undefined||r.val===to){span.textContent=fmt(it);r.val=to;return}
+ const from=r.val,t0=performance.now(),dur=650,unit=cur().unit?' '+cur().unit:'';
+ const d=Math.max(decOf(from),decOf(to));
+ const step=now=>{
+  const k=Math.min(1,(now-t0)/dur),e=1-Math.pow(1-k,3),v=from+(to-from)*e;
+  if(k<1){span.textContent=nf(v,d,d)+unit;r.raf=requestAnimationFrame(step)}
+  else span.textContent=fmt(it);
+ };
+ r.raf=requestAnimationFrame(step);r.val=to;
+}
+function renderPreview(animate){
+ const title=$('chartTitle').value||'Rankings';
+ $('previewTitle').textContent=title;
+ document.title=title+' · Ranking Chart Creator';
+ const items=sorted(),chart=$('chart');
+ $('previewMeta').textContent=`${cur().name||'Untitled'}${cur().unit?' · '+cur().unit:''} · ${items.length} ${items.length===1?'entry':'entries'} · ${cur().sort==='asc'?'lowest':'highest'} first`;
+ if(!items.length){rows.forEach(r=>cancelAnimationFrame(r.raf));rows=[];chart.innerHTML='<div class="empty">No entries yet. Add one on the right.</div>';return}
+ if(!rows.length)chart.innerHTML='';
+ /* remember where each row is now (FLIP "first") */
+ const first=new Map(rows.map(r=>[r.el,r.el.getBoundingClientRect().top]));
+ /* match rows to items: by id first, then by name (so bars glide between categories), else create */
+ const pool=[...rows],matched=new Array(items.length).fill(null);
+ items.forEach((it,i)=>{const k=pool.findIndex(r=>r.id===it.id);if(k>=0)matched[i]=pool.splice(k,1)[0]});
+ items.forEach((it,i)=>{if(matched[i])return;const k=pool.findIndex(r=>r.name===(it.name||''));if(k>=0)matched[i]=pool.splice(k,1)[0]});
+ pool.forEach(r=>{cancelAnimationFrame(r.raf);r.el.remove()});
+ const fresh_=[];
+ const next=items.map((it,i)=>{
+  let r=matched[i];
+  if(!r){r={el:createRow()};fresh_.push(r);r.el.style.opacity='0';r.el.querySelector('.fill').style.width='0%'}
+  r.id=it.id;r.name=it.name||'';
+  r.el.querySelector('.rank').textContent=i+1;
+  r.el.querySelector('.entry-name').textContent=it.name||'Unnamed';
+  r.el.querySelector('.fill').style.background=accent;
+  tweenValue(r,it,animate);
+  r.target=Math.max(0,Math.min(100,barRatio(it.value,items)*100));
+  return r;
+ });
+ next.forEach(r=>chart.appendChild(r.el));   /* reorder DOM */
+ rows=next;
+ /* FLIP: invert to old position, then play to new */
+ if(!reduceMotion){
+  next.forEach(r=>{
+   if(!first.has(r.el))return;
+   const dy=first.get(r.el)-r.el.getBoundingClientRect().top;
+   if(Math.abs(dy)>.5){r.el.style.transition='none';r.el.style.transform=`translateY(${dy}px)`}
+  });
+ }
+ void chart.offsetHeight;                      /* commit starting state */
+ next.forEach(r=>{
+  if(!reduceMotion){r.el.style.transition='transform .65s cubic-bezier(.22,1,.36,1),opacity .4s';r.el.style.transform='';}
+  r.el.style.opacity='1';
+  r.el.querySelector('.fill').style.width=r.target+'%';   /* CSS transition animates the bar */
+ });
+}
+function renderSwatches(){
+ $('swatches').innerHTML=COLORS.map(c=>`<button class="swatch ${c===accent?'active':''}" style="background:${c}" data-color="${c}" aria-label="Colour ${c}"></button>`).join('')+`<input type="color" id="barColor" value="${accent}" aria-label="Custom colour">`;
+ document.querySelectorAll('[data-color]').forEach(b=>b.onclick=()=>setAccent(b.dataset.color));
+ $('barColor').oninput=e=>setAccent(e.target.value,true);
+}
+function setAccent(c,fromPicker){
+ accent=c;document.documentElement.style.setProperty('--accent',c);
+ if(!fromPicker)renderSwatches();else document.querySelectorAll('[data-color]').forEach(b=>b.classList.toggle('active',b.dataset.color===c));
+ renderPreview();
+}
+function renderEditor(focusIdx){
+ $('categoryName').value=cur().name;$('categoryUnit').value=cur().unit;
+ document.querySelectorAll('#sortSeg button').forEach(b=>b.classList.toggle('active',b.dataset.sort===(cur().sort||'desc')));
+ $('deleteCategory').disabled=categories.length<=1;$('deleteCategory').style.opacity=categories.length<=1?.4:1;
+ $('entriesEditor').innerHTML=cur().items.map((it,i)=>`<div class="erow"><input data-name="${i}" value="${esc(it.name)}" placeholder="Name" aria-label="Entry ${i+1} name"><input data-value="${i}" type="number" step="any" value="${esc(it.value)}" placeholder="Value" aria-label="Entry ${i+1} value"><button class="icon danger" data-remove="${i}" aria-label="Remove entry ${i+1}">×</button></div>`).join('');
+ document.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{cur().items.splice(+b.dataset.remove,1);renderEditor();renderPreview()});
+ document.querySelectorAll('[data-name]').forEach(el=>el.oninput=()=>{cur().items[+el.dataset.name].name=el.value;renderPreview()});
+ document.querySelectorAll('[data-value]').forEach(el=>{
+  el.oninput=()=>{cur().items[+el.dataset.value].value=num(el.value);renderPreview()};
+  el.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();if(+el.dataset.value===cur().items.length-1)addEntry();else document.querySelector(`[data-name="${+el.dataset.value+1}"]`).focus()}};
+ });
+ if(focusIdx!=null){const el=document.querySelector(`[data-name="${focusIdx}"]`);if(el){el.focus();el.select()}}
+}
+function renderAll(a){renderTabs();renderEditor();renderPreview(a)}
+function addEntry(){cur().items.push({id:uid(),name:'New entry',value:0});renderEditor(cur().items.length-1);renderPreview()}
+
+/* events */
+$('chartTitle').oninput=renderPreview;
+$('categoryName').oninput=e=>{cur().name=e.target.value;renderTabs();renderPreview()};
+$('categoryUnit').oninput=e=>{cur().unit=e.target.value;renderPreview()};
+document.querySelectorAll('#sortSeg button').forEach(b=>b.onclick=()=>{cur().sort=b.dataset.sort;renderEditor();renderPreview(true)});
+$('addCategory').onclick=()=>{categories.push({name:'New category',unit:'',sort:'desc',items:[{id:uid(),name:'New entry',value:0}]});active=categories.length-1;renderAll(true);$('categoryName').focus();$('categoryName').select()};
+$('addEntry').onclick=addEntry;
+$('deleteCategory').onclick=()=>{
+ if(categories.length<=1){toast('Keep at least one category.');return}
+ const n=cur().name||'Untitled';categories.splice(active,1);active=Math.max(0,active-1);renderAll(true);toast(`Deleted “${n}”`);
+};
+$('resetExample').onclick=()=>{categories=fresh();active=0;$('chartTitle').value='Rankings';renderAll(true);setAccent(COLORS[0]);toast('Example restored')};
+
+/* PNG export (uses current theme colours) */
+function downloadChart(){
+ const cs=getComputedStyle(document.documentElement),v=n=>cs.getPropertyValue(n).trim();
+ const c=cur(),items=sorted(),title=$('chartTitle').value||'Rankings';
+ const S=2,W=1100,pad=76,rowH=92,top=190,H=top+Math.max(items.length,1)*rowH+65,x0=pad+58;
+ const cv=document.createElement('canvas');cv.width=W*S;cv.height=H*S;
+ const ctx=cv.getContext('2d');ctx.scale(S,S);
+ const F='system-ui,-apple-system,Segoe UI,Roboto,sans-serif';
+ const rr=(x,y,w,h,r,fill)=>{if(w<=0)return;ctx.fillStyle=fill;ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,y,w,h,Math.min(r,w/2));else ctx.rect(x,y,w,h);ctx.fill()};
+ ctx.fillStyle=v('--bg');ctx.fillRect(0,0,W,H);
+ rr(28,28,W-56,H-56,25,v('--card'));
+ ctx.textAlign='left';
+ ctx.fillStyle=v('--muted');ctx.font=`700 16px ${F}`;ctx.fillText('RANKINGS',pad,82);
+ ctx.fillStyle=v('--text');ctx.font=`700 42px ${F}`;ctx.fillText(title,pad,132);
+ ctx.fillStyle=v('--muted');ctx.font=`600 20px ${F}`;ctx.fillText((c.name||'Untitled')+(c.unit?'  ·  '+c.unit:''),pad,166);
+ const max=Math.max(1,...items.map(x=>Math.max(0,num(x.value))));
+ items.forEach((it,i)=>{
+  const y=top+i*rowH;
+  ctx.beginPath();ctx.arc(pad+20,y+34,20,0,Math.PI*2);ctx.fillStyle=i===0?accent:v('--card2');ctx.fill();
+  if(i!==0){ctx.lineWidth=1.5;ctx.strokeStyle=v('--line');ctx.stroke()}
+  ctx.fillStyle=i===0?'#fff':v('--muted');ctx.font=`700 18px ${F}`;ctx.textAlign='center';ctx.fillText(String(i+1),pad+20,y+40);
+  ctx.textAlign='left';ctx.fillStyle=v('--text');ctx.font=`650 25px ${F}`;ctx.fillText(it.name||'Unnamed',x0,y+25);
+  ctx.fillStyle=v('--muted');ctx.font=`500 23px ${F}`;ctx.textAlign='right';ctx.fillText(fmt(it),W-pad,y+25);ctx.textAlign='left';
+  rr(x0,y+43,W-pad-x0,13,7,v('--track'));
+  rr(x0,y+43,(W-pad-x0)*Math.max(0,Math.min(1,barRatio(it.value,items))),13,7,accent);
+ });
+ const a=document.createElement('a');
+ a.download=(slug(title)||'ranking-chart')+'-'+(slug(c.name||'')||'category')+'.png';
+ a.href=cv.toDataURL('image/png');a.click();
+ toast('PNG downloaded');
+}
+$('downloadPng').onclick=downloadChart;
+
+renderSwatches();setAccent(accent);renderAll();
+</script>
+</body>
+</html>
